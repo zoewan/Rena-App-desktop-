@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rena Desktop · Demo 入口</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #1a1d29 0%, #2d2a4a 50%, #1e2b3f 100%);
+    color: #f5f6fa;
+    padding: 24px;
+  }
+  .container { max-width: 760px; width: 100%; text-align: center; }
+  .brand {
+    display: inline-block;
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #9aa4c7;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px;
+    padding: 6px 16px;
+    margin-bottom: 28px;
+  }
+  h1 { font-size: 38px; font-weight: 700; margin-bottom: 12px; }
+  .subtitle { font-size: 16px; color: #b6bdd6; margin-bottom: 44px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 32px 28px;
+    text-align: left;
+    transition: transform .2s ease, background .2s ease, border-color .2s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    background: rgba(255,255,255,.1);
+    border-color: rgba(139,145,255,.55);
+  }
+  .card .num { font-size: 13px; color: #8b91ff; font-weight: 600; letter-spacing: 1px; margin-bottom: 12px; }
+  .card h2 { font-size: 21px; margin-bottom: 10px; }
+  .card p { font-size: 14px; color: #aeb6d4; line-height: 1.6; }
+  .card .go { margin-top: 20px; font-size: 14px; color: #8b91ff; font-weight: 600; }
+  footer { margin-top: 48px; font-size: 12px; color: #6d7596; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <span class="brand">Rena Desktop</span>
+    <h1>交互 Demo 合集</h1>
+    <p class="subtitle">点击卡片查看对应场景的可交互原型演示</p>
+    <div class="cards">
+      <a class="card" href="./Rena_Installation_Demo.html">
+        <div class="num">DEMO 01</div>
+        <h2>首次安装引导</h2>
+        <p>Rena 桌面端首次安装后的完整引导流程与关键界面演示。</p>
+        <div class="go">打开演示 →</div>
+      </a>
+      <a class="card" href="./Rena_3_Opportunities_Demo.html">
+        <div class="num">DEMO 02</div>
+        <h2>每天 3 个机会点</h2>
+        <p>每日机会点推荐场景的核心交互与信息呈现方式演示。</p>
+        <div class="go">打开演示 →</div>
+      </a>
+    </div>
+    <footer>Hosted on GitHub Pages</footer>
+  </div>
+</body>
+</html>
