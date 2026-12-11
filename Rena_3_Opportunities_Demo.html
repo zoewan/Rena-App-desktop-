@@ -301,7 +301,12 @@ html[lang="en"] .space-artifact>img{object-fit:contain;background:#f7f7f7}
 .wp-tags .p0{color:#db3d00;font-weight:500}
 .wp-tags .p1{color:#a36c19;background:#fff7e6}.wp-tags .p2{color:#4963bc;background:#eef2ff}
 .wp-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-inline:var(--wp-card-padding-inline);padding:8px 0;border-top:.5px solid #f1f1f2}
+.wp-card-time{color:#757c84;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wp-card-main .wp-card-time{display:block;margin-top:8px}
+.wp-card-actions .wp-card-time{margin-right:auto}
+.wp-card-buttons{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
 .wp-card-actions button{min-height:32px;padding:0;font-size:13px}
+.wp-card-actions:has(.wp-card-time) button:not(:last-child){color:#626973}
 .wp-card-actions button:last-child{font-weight:600}
 .wp-card-dots{position:absolute;right:16px;top:16px;color:#5d6570;pointer-events:none}
 .wp-empty{font-size:13px;color:#767d89;padding:10px}
@@ -1246,7 +1251,8 @@ const RENA_EN = {
   "汇总 WhatsApp 招募进展": "Summarize WhatsApp recruitment progress",
   "已更新 18 位候选主播的建联和入群状态，并标记已定首播的主播。": "Updated outreach and group membership for 18 candidates and flagged those with a scheduled first LIVE.",
   "G3- 召回低活主播策略群": "G3- Creator Reactivation Strategy",
-  "稍后处理": "Do Later",
+  "稍后": "Later",
+  "不处理": "Dismiss",
   "US+　英语　Top层级　自营主播　达人秀-趣味挑战": "US+ · English · Top tier · Independent creator · Talent Show / Fun Challenge",
   "恢复待确认": "Restore to Needs Confirmation",
   "关闭工作详情": "Close work details",
@@ -1486,11 +1492,11 @@ const RENA_EN = {
   "演示回复：{#}": "Demo reply: {#}",
   "正在回复 {#}": "Replying to {#}",
   "移除助手：{#}": "Remove assistant: {#}",
-  "{#}｜稍后处理": "{#} · Do Later",
+  "{#}｜稍后": "{#} · Later",
   "Cami　帮复盘“{#}”的活动数据。": "Cami, please review the {#} campaign data.",
   "已生成“{#}”的复盘报告": "{#} Campaign Review Ready",
   "Cami 已生成“{#}” 活动复盘分析文档": "Cami has generated the {#} campaign review.",
-  "稍后处理 {#}": "Do Later {#}",
+  "稍后 {#}": "Later {#}",
   "调整{#}泳道顺序": "Reorder the {#} lane",
   "{#}的优先级": "Priority for {#}",
   "已创建「{#}」，可以在「执行性目标」里查看。": "Created “{#}”. You can find it under Execution.",
@@ -2237,7 +2243,7 @@ function App() {
         h(SettingsEntry,{english:demoEnglish,onLanguageChange:toggleDemoLanguage})),
       historyVisible&&h(ChatHistory,{branches,active:branchId,onSelect:selectBranch,onClose:closeHistory,onCreate:createBranch}),
       h("main",{className:`surface ${doc?"doc-open":""} ${historyVisible?"ch-history-open":""}`},
-        h(WorkProgress,{activity,visible:view==="board",focusSearch:searchOpen,completed,
+        h(WorkProgress,{activity,visible:view==="board",focusSearch:searchOpen,completed,reviewCardDetails:true,
           reportContent:demoEnglish?h(ActivityExample,{activity}):undefined,
           onConfirmPK:text=>{
             if(completed.pk&&!completed.confirm) {
@@ -2361,7 +2367,29 @@ function progressTasks(activity) {
   ];
 }
 
-function ProgressCard({task, selected, deferred, onOpen, onDefer}) {
+const PROGRESS_DEMO_TIMESTAMPS = {
+  "training-scope":"2026-12-02T11:30",
+  "first-batch":"2026-12-02T10:12",
+  recall:"2026-12-02T09:08",
+  pk:"2026-12-02T09:00",
+  cami:"2026-12-02T11:45",
+  "training-send":"2026-12-02T11:30",
+  "review-data":"2026-12-01T22:03",
+  "pk-notes":"2026-12-01T22:00",
+  whatsapp:"2026-12-01T21:30"
+};
+
+function ProgressCardTime({dateTime, timeOnly}) {
+  const [date,time]=dateTime.split("T");
+  const [year,month,day]=date.split("-");
+  const clock=time.replace(/^0/,"");
+  const calendar=document.documentElement.lang==="en"
+    ? new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(dateTime+"Z"))
+    : `${year} 年 ${Number(month)} 月 ${Number(day)} 日`;
+  return h("time",{className:"wp-card-time",dateTime},timeOnly?clock:`${calendar} ${clock}`);
+}
+
+function ProgressCard({task, selected, deferred, laterLabel, time, onOpen, onDefer, onDismiss}) {
   return h("article",{className:`wp-card ${selected?"wp-selected":""} ${task.lane==="pending"?"wp-pending":""}`,"data-task":task.id},
     h("button",{type:"button",className:"wp-card-main",onClick:onOpen,
       "aria-label":task.title,"aria-pressed":selected},
@@ -2370,12 +2398,16 @@ function ProgressCard({task, selected, deferred, onOpen, onDefer}) {
       h("div",{className:"wp-tags"},
         task.priority && h(ProgressTag,{label:task.priority,className:`wp-priority ${task.priority.toLowerCase()}`,
           icon:task.priority==="P0"?"progressPriorityTag":undefined}),
-        h(ProgressTag,{label:task.tag || (deferred?`${task.category}｜稍后处理`:task.category),icon:task.tag?"progressOpportunityTag":undefined}),
-        deferred&&task.tag&&h(ProgressTag,{label:"稍后处理"}),
-        h(ProgressTag,{label:task.context,icon:task.tag?"progressGoalTag":undefined}))),
+        h(ProgressTag,{label:task.tag || (deferred?`${task.category}｜${laterLabel}`:task.category),icon:task.tag?"progressOpportunityTag":undefined}),
+        deferred&&task.tag&&h(ProgressTag,{label:laterLabel}),
+        h(ProgressTag,{label:task.context,icon:task.tag?"progressGoalTag":undefined})),
+      task.lane==="done"&&time&&h(ProgressCardTime,{dateTime:time})),
     task.lane==="pending" ? h("div",{className:"wp-card-actions"},
-      !deferred&&h("button",{type:"button",onClick:onDefer},"稍后处理"),
-      h("button",{type:"button",onClick:onOpen},task.action)) : h("span",{className:"wp-card-dots","aria-hidden":"true"},"⋯"));
+      time&&h(ProgressCardTime,{dateTime:time,timeOnly:true}),
+      h("div",{className:"wp-card-buttons"},
+        onDismiss&&h("button",{type:"button",onClick:onDismiss},"不处理"),
+        !deferred&&h("button",{type:"button",onClick:onDefer},laterLabel),
+        h("button",{type:"button",onClick:onOpen},task.action))) : h("span",{className:"wp-card-dots","aria-hidden":"true"},"⋯"));
 }
 
 function ProgressMatches() {
@@ -2438,12 +2470,13 @@ function ProgressDetail({task, activity, pkStage, confirmation, onConfirm, onClo
       draft.trim()&&h("button",{type:"submit","aria-label":"发送工作详情消息",disabled:pkStage==="thinking"},"↑")));
 }
 
-function WorkProgress({activity="LIVE STARS", visible=true, focusSearch=false, completed={}, onConfirmPK, reportContent}) {
+function WorkProgress({activity="LIVE STARS", visible=true, focusSearch=false, completed={}, onConfirmPK, reportContent, reviewCardDetails=false}) {
   const [filter,setFilter]=useState("全部工作");
   const [query,setQuery]=useState("");
   const [selection,setSelection]=useState(null);
   const [listLane,setListLane]=useState("pending");
   const [later,setLater]=useState([]);
+  const [dismissed,setDismissed]=useState([]);
   const [showLater,setShowLater]=useState(false);
   const [report,setReport]=useState(false);
   const [expanded,setExpanded]=useState(false);
@@ -2467,7 +2500,8 @@ function WorkProgress({activity="LIVE STARS", visible=true, focusSearch=false, c
     return ()=>window.removeEventListener("keydown",key);
   },[report]);
   const pkConfirmed=completed.confirm||pkStage==="confirmed";
-  const tasks=progressTasks(activity).map(task=>{
+  const laterLabel=reviewCardDetails?"稍后":"稍后处理";
+  const tasks=progressTasks(activity).filter(task=>!dismissed.includes(task.id)).map(task=>{
     if(task.id==="cami") return {...task,lane:"done",title:`已生成“${activity}”的复盘报告`,description:`Cami 已生成“${activity}” 活动复盘分析文档`};
     if(task.id==="pk"){
       if(pkConfirmed) return {...task,description:PROGRESS_PK_REPLY};
@@ -2503,15 +2537,21 @@ function WorkProgress({activity="LIVE STARS", visible=true, focusSearch=false, c
     setLater(previous=>previous.includes(task.id)?previous:[...previous,task.id]);
     if(selection===task.id) setSelection(null);
   }
+  function dismissTask(task) {
+    setDismissed(previous=>previous.includes(task.id)?previous:[...previous,task.id]);
+    setLater(previous=>previous.filter(id=>id!==task.id));
+    if(selection===task.id) setSelection(null);
+  }
   function renderCard(task) {
     return h(ProgressCard,{key:task.id,task,selected:task.id===selection,deferred:task.lane==="pending"&&later.includes(task.id),
-      onOpen:()=>open(task),onDefer:()=>deferTask(task)});
+      laterLabel,time:reviewCardDetails?PROGRESS_DEMO_TIMESTAMPS[task.id]:undefined,
+      onOpen:()=>open(task),onDefer:()=>deferTask(task),onDismiss:reviewCardDetails?()=>dismissTask(task):undefined});
   }
   function renderDeferredToggle() {
     return h("button",{type:"button",className:"wp-deferred-toggle","aria-pressed":showLater,
       onClick:()=>setShowLater(value=>!value)},
       progressArt(showLater?"progressDeferredOpen":"progressDeferred"),
-      deferredCount?`稍后处理 ${deferredCount}`:"稍后处理");
+      deferredCount?`${laterLabel} ${deferredCount}`:laterLabel);
   }
   function moveLane(from,to) {
     if(!to || from===to) return;
